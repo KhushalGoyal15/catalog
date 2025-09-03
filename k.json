@@ -1,0 +1,83 @@
+import java.math.BigInteger;
+import java.util.*;
+import com.google.gson.*;
+
+public class HashiraPlacements {
+
+    // Multiply polynomial by (x - root)
+    // poly represented as List<BigInteger> coefficients from highest degree to constant term
+    static List<BigInteger> multiplyPolyByRoot(List<BigInteger> poly, BigInteger root) {
+        int n = poly.size();
+        List<BigInteger> result = new ArrayList<>(Collections.nCopies(n + 1, BigInteger.ZERO));
+
+        for (int i = 0; i < n; i++) {
+            // multiply by -root (constant term)
+            result.set(i, result.get(i).subtract(poly.get(i).multiply(root)));
+            // multiply by x (shift coefficients)
+            result.set(i + 1, result.get(i + 1).add(poly.get(i)));
+        }
+        return result;
+    }
+
+    public static void main(String[] args) {
+        // Sample JSON input (you can replace this with reading from a file)
+        String jsonInput = "{\n" +
+                "    \"keys\": {\n" +
+                "        \"n\": 4,\n" +
+                "        \"k\": 3\n" +
+                "    },\n" +
+                "    \"1\": {\n" +
+                "        \"base\": \"10\",\n" +
+                "        \"value\": \"4\"\n" +
+                "    },\n" +
+                "    \"2\": {\n" +
+                "        \"base\": \"2\",\n" +
+                "        \"value\": \"111\"\n" +
+                "    },\n" +
+                "    \"3\": {\n" +
+                "        \"base\": \"10\",\n" +
+                "        \"value\": \"12\"\n" +
+                "    },\n" +
+                "    \"6\": {\n" +
+                "        \"base\": \"4\",\n" +
+                "        \"value\": \"213\"\n" +
+                "    }\n" +
+                "}";
+
+        // Parse JSON
+        JsonObject obj = JsonParser.parseString(jsonInput).getAsJsonObject();
+        JsonObject keys = obj.getAsJsonObject("keys");
+        int n = keys.get("n").getAsInt();
+        int k = keys.get("k").getAsInt();
+
+        // Extract roots as BigInteger after base conversion
+        List<BigInteger> roots = new ArrayList<>();
+        for (int i = 1; roots.size() < k && i <= n + 10; i++) {
+            if (obj.has(String.valueOf(i))) {
+                JsonObject rootObj = obj.getAsJsonObject(String.valueOf(i));
+                String baseStr = rootObj.get("base").getAsString();
+                String valStr = rootObj.get("value").getAsString();
+
+                int base = Integer.parseInt(baseStr);
+                // Convert valStr to BigInteger using given base
+                BigInteger root = new BigInteger(valStr, base);
+                roots.add(root);
+            }
+        }
+
+        // Initialize polynomial P(x) = 1
+        List<BigInteger> poly = new ArrayList<>();
+        poly.add(BigInteger.ONE);
+
+        // Multiply polynomial by (x - root) for each root
+        for (BigInteger root : roots) {
+            poly = multiplyPolyByRoot(poly, root);
+        }
+
+        // Output polynomial coefficients (highest degree first)
+        System.out.println("Polynomial coefficients:");
+        for (BigInteger coeff : poly) {
+            System.out.println(coeff);
+        }
+    }
+}
